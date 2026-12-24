@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>TransferWindow — Know When the Window Opens & Closes</title>
-<meta name="description" content="Know When the Window Opens & Closes" />
+<title>TransferWindow — Live Global Football Transfer Tracker</title>
+<meta name="description" content="Dynamic live countdown to 8 major football transfer windows — Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Saudi Pro League, MLS, and Brasileirão Série A." />
 
 <!-- Tailwind via CDN -->
 <script src="https://cdn.tailwindcss.com"></script>
@@ -14,19 +14,19 @@
       extend: {
         colors: {
           board: {
-            bg: '#080A0F',
-            panel: '#10131B',
-            panel2: '#151924',
-            line: '#232838',
+            bg: '#060A08',
+            panel: '#0D1410',
+            panel2: '#121B16',
+            line: '#1F2E26',
           },
           pitch: {
-            DEFAULT: '#33D17A',
-            dim: '#1F8F52',
+            DEFAULT: '#22E57A',
+            dim: '#169C53',
           },
           amber: {
-            board: '#F5A623',
+            board: '#F5B027',
           },
-          urgent: '#FF3B4E',
+          urgent: '#FF4D5E',
         },
         fontFamily: {
           display: ['"Bebas Neue"', 'sans-serif'],
@@ -45,37 +45,65 @@
 
 <style>
   :root {
-    --split-line: rgba(0,0,0,.35);
+    --bg: #060A08;
+    --panel: #0D1410;
+    --panel-2: #121B16;
+    --line: #1F2E26;
+    --pitch: #22E57A;
+    --amber: #F5B027;
+    --urgent: #FF4D5E;
+    --sky: #38BDF8;
+    --split-line: rgba(0, 0, 0, 0.45);
   }
-  * { -webkit-tap-highlight-color: transparent; }
-  html { scroll-behavior: smooth; }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
   body {
-    background-color: #080A0F;
+    margin: 0;
+    overflow-x: clip;
+    background-color: var(--bg);
     background-image:
-      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(51,209,122,0.10), transparent 60%),
-      radial-gradient(ellipse 60% 40% at 90% 10%, rgba(245,166,35,0.06), transparent 60%);
+      /* Stadium floodlights */
+      radial-gradient(ellipse 75% 42% at 50% -6%, rgba(34, 229, 122, 0.16), transparent 62%),
+      radial-gradient(ellipse 45% 32% at 10% 8%, rgba(255, 255, 255, 0.045), transparent 60%),
+      radial-gradient(ellipse 45% 32% at 90% 10%, rgba(245, 176, 39, 0.07), transparent 60%),
+      /* Subtle mowed turf stripes */
+      repeating-linear-gradient(
+        90deg,
+        rgba(34, 229, 122, 0.018) 0px,
+        rgba(34, 229, 122, 0.018) 64px,
+        transparent 64px,
+        transparent 128px
+      );
+    color: #E2EAE5;
     font-family: 'Inter', sans-serif;
   }
 
-  /* ---------- Focus states ---------- */
   a:focus-visible,
   button:focus-visible,
-  [tabindex]:focus-visible,
-  input:focus-visible {
-    outline: 2px solid #33D17A;
-    outline-offset: 3px;
-    border-radius: 4px;
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--pitch);
+    outline-offset: 2px;
+    border-radius: 6px;
   }
 
-  /* ---------- Scrollbar ---------- */
+  /* Scrollbar */
   ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-track { background: #080A0F; }
-  ::-webkit-scrollbar-thumb { background: #232838; border-radius: 6px; }
-  ::-webkit-scrollbar-thumb:hover { background: #33D17A; }
+  ::-webkit-scrollbar-track { background: #060A08; }
+  ::-webkit-scrollbar-thumb { background: #1F2E26; border-radius: 6px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--pitch); }
 
-  /* ---------- Header ---------- */
+  /* Header */
   .nav-blur {
-    background: rgba(8,10,15,0.72);
+    background: rgba(6, 10, 8, 0.84);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
   }
@@ -85,24 +113,119 @@
     position: absolute;
     left: 0; bottom: -4px;
     width: 0%; height: 2px;
-    background: #33D17A;
-    transition: width .25s ease;
+    background: var(--pitch);
+    transition: width .22s ease;
   }
   .nav-link:hover::after { width: 100%; }
 
-  /* ---------- Split-flap board digit ---------- */
+  /* Broadcast ticker strip */
+  .ticker-strip {
+    background: linear-gradient(90deg, rgba(16, 26, 20, 0.96), rgba(10, 17, 13, 0.96));
+    border-bottom: 1px solid rgba(34, 229, 122, 0.16);
+  }
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--urgent);
+    box-shadow: 0 0 0 0 rgba(255, 77, 94, 0.7);
+    animation: livePulse 1.6s infinite;
+    flex-shrink: 0;
+  }
+  @keyframes livePulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 77, 94, 0.65); }
+    70% { box-shadow: 0 0 0 7px rgba(255, 77, 94, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 77, 94, 0); }
+  }
+
+  /* Hero pitch SVG background */
+  .pitch-lines {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.22;
+  }
+  .pitch-lines svg {
+    width: min(1180px, 140vw);
+    height: auto;
+    max-height: 100%;
+  }
+
+  /* Stadium LED scoreboard container */
+  .scoreboard-frame {
+    position: relative;
+    background:
+      linear-gradient(180deg, rgba(17, 27, 21, 0.92) 0%, rgba(9, 15, 11, 0.95) 100%);
+    border: 1px solid rgba(34, 229, 122, 0.22);
+    border-radius: 20px;
+    box-shadow:
+      0 24px 60px -24px rgba(0, 0, 0, 0.85),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 0 40px -22px rgba(34, 229, 122, 0.35);
+    padding: clamp(14px, 3vw, 32px);
+  }
+  .scoreboard-corner {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-color: rgba(34, 229, 122, 0.55);
+    pointer-events: none;
+  }
+  .corner-tl { top: 10px; left: 10px; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: 4px; }
+  .corner-tr { top: 10px; right: 10px; border-top: 2px solid; border-right: 2px solid; border-top-right-radius: 4px; }
+  .corner-bl { bottom: 10px; left: 10px; border-bottom: 2px solid; border-left: 2px solid; border-bottom-left-radius: 4px; }
+  .corner-br { bottom: 10px; right: 10px; border-bottom: 2px solid; border-right: 2px solid; border-bottom-right-radius: 4px; }
+
+  /* Split-flap board */
+  .hero-board {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: clamp(5px, 1.5vw, 14px);
+    max-width: 100%;
+  }
+  .hero-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .hero-digits {
+    display: flex;
+    gap: clamp(2px, 0.6vw, 5px);
+  }
+  .hero-separator {
+    display: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(28px, 4vw, 56px);
+    line-height: 1;
+    color: rgba(34, 229, 122, 0.45);
+    align-self: center;
+    padding-bottom: 22px;
+  }
+  @media (min-width: 480px) {
+    .hero-separator { display: block; }
+  }
+
   .flap {
     position: relative;
     font-family: 'Bebas Neue', sans-serif;
-    background: linear-gradient(180deg, #1B2030 0%, #12151F 100%);
+    background: linear-gradient(180deg, #19251E 0%, #0E1612 100%);
+    border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 6px;
-    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 6px 14px rgba(0,0,0,0.45);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 6px 14px rgba(0, 0, 0, 0.55);
     line-height: 1;
-    color: #F5F7FA;
+    color: #F4F9F6;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
+    flex-shrink: 0;
   }
   .flap::before {
     content: '';
@@ -116,205 +239,675 @@
     content: '';
     position: absolute;
     top: 50%; left: 0; right: 0; bottom: 0;
-    background: rgba(0,0,0,0.14);
+    background: rgba(0, 0, 0, 0.18);
     z-index: 1;
   }
-  .flap span { position: relative; z-index: 0; }
+  .flap span { position: relative; z-index: 0; transform: translateY(1px); }
+
+  .flap-hero {
+    width: clamp(23px, 6.8vw, 72px);
+    height: clamp(36px, 9.5vw, 94px);
+    font-size: clamp(24px, 6.2vw, 62px);
+  }
+  @media (min-width: 768px) {
+    .flap-hero {
+      width: clamp(54px, 5.2vw, 74px);
+      height: clamp(74px, 6.8vw, 98px);
+      font-size: clamp(46px, 4.4vw, 64px);
+    }
+  }
+
+  .flap-card {
+    width: clamp(20px, 5.2vw, 27px);
+    height: clamp(29px, 7vw, 37px);
+    font-size: clamp(17px, 4.2vw, 22px);
+    border-radius: 5px;
+  }
 
   .flap-digit-change {
-    animation: flapChange .38s ease;
+    animation: flapChange .36s ease;
   }
   @keyframes flapChange {
     0%   { transform: rotateX(0deg); filter: brightness(1); }
-    45%  { transform: rotateX(85deg); filter: brightness(1.5); }
-    55%  { transform: rotateX(85deg); filter: brightness(1.5); }
+    45%  { transform: rotateX(80deg); filter: brightness(1.45); }
+    55%  { transform: rotateX(80deg); filter: brightness(1.45); }
     100% { transform: rotateX(0deg); filter: brightness(1); }
   }
 
   .board-label {
     font-family: 'IBM Plex Mono', monospace;
-    letter-spacing: 0.18em;
+    font-size: clamp(9px, 2vw, 11px);
+    letter-spacing: 0.16em;
+    color: #7D9487;
   }
 
-  /* ---------- Urgency pulse ---------- */
   .pulse-urgent {
-    animation: urgentGlow 1.4s ease-in-out infinite;
+    border-color: rgba(255, 77, 94, 0.65);
+    animation: urgentGlow 1.3s ease-in-out infinite;
   }
   @keyframes urgentGlow {
-    0%, 100% { box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 6px 14px rgba(255,59,78,0.15); }
-    50% { box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 6px 26px rgba(255,59,78,0.55); }
-  }
-  .pulse-urgent-ring {
-    animation: ringPulse 1.6s ease-in-out infinite;
-  }
-  @keyframes ringPulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(255,59,78,0.45); }
-    50% { box-shadow: 0 0 0 10px rgba(255,59,78,0); }
+    0%, 100% { box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 6px 14px rgba(255,77,94,0.2); }
+    50% { box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 6px 26px rgba(255,77,94,0.6); }
   }
 
-  /* ---------- League card ---------- */
-  .league-card {
-    background: linear-gradient(180deg, #12151F 0%, #0E1119 100%);
-    border: 1px solid #1D2230;
-    transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease, border-color .28s ease;
-  }
-  .league-card:hover {
-    transform: translateY(-6px);
-    border-color: #2B3245;
-    box-shadow: 0 20px 40px -18px rgba(0,0,0,0.65);
-  }
-  .league-card:hover .card-crest {
-    transform: scale(1.06) rotate(-2deg);
-  }
-  .card-crest { transition: transform .3s ease; }
-
-  .accent-bar { transition: opacity .3s ease; }
-
-  .league-board-row {
-    display: grid;
-    grid-template-columns: 6px minmax(170px, 1fr) max-content minmax(250px, 1.35fr) max-content minmax(150px, .55fr) max-content;
+  /* League selector pills in Hero */
+  .league-pill {
+    display: inline-flex;
     align-items: center;
-    gap: 14px;
-    padding: 16px;
+    gap: 7px;
+    padding: 7px 12px;
+    border-radius: 10px;
+    border: 1px solid #1F2E26;
+    background: rgba(13, 20, 16, 0.85);
+    color: #B7C9BE;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .18s ease;
+    white-space: nowrap;
   }
-  .league-board-row .accent-bar {
+  .league-pill:hover {
+    border-color: var(--pill-color, var(--pitch));
+    color: #FFFFFF;
+    transform: translateY(-1px);
+  }
+  .league-pill.is-active {
+    background: var(--pill-color, var(--pitch));
+    border-color: var(--pill-color, var(--pitch));
+    color: #05140C;
+    box-shadow: 0 8px 22px -10px var(--pill-color, var(--pitch));
+  }
+  .league-pill-mono {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    line-height: 1;
+    letter-spacing: 0.04em;
+  }
+  .league-pill-dot {
     width: 6px;
-    height: 64px;
-    margin: 0;
-    align-self: stretch;
+    height: 6px;
+    border-radius: 999px;
+    flex-shrink: 0;
   }
-  .league-identity,
-  .league-deadline,
-  .league-progress {
+  .league-pill.is-active .league-pill-dot {
+    background: #05140C !important;
+    opacity: 0.6;
+  }
+  @media (max-width: 420px) {
+    .league-pill {
+      padding: 6px 10px;
+      font-size: 12px;
+      gap: 5px;
+    }
+  }
+
+  /* Stat cards */
+  .stat-card {
+    background: linear-gradient(180deg, #0E1612 0%, #0A100D 100%);
+    border: 1px solid #1D2B23;
+    border-radius: 14px;
+    padding: 16px 12px;
+    text-align: center;
     min-width: 0;
   }
-  .league-countdown {
-    width: max-content;
+
+  /* Toolbar controls (filters & timezone toggle) */
+  .seg-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 11px;
+    background: #0A110D;
+    border: 1px solid #1F2E26;
     max-width: 100%;
-    justify-self: end;
   }
-  .league-action {
-    justify-self: end;
+  .seg-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #8CA195;
+    cursor: pointer;
+    transition: all .18s ease;
+    white-space: nowrap;
+  }
+  .seg-btn:hover { color: #E2EAE5; background: rgba(255, 255, 255, 0.04); }
+  .seg-btn.is-active {
+    background: rgba(34, 229, 122, 0.16);
+    color: var(--pitch);
+    box-shadow: inset 0 0 0 1px rgba(34, 229, 122, 0.35);
+  }
+  .seg-count {
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    color: inherit;
   }
 
-  @media (max-width: 1240px) {
+  /* League scoreboard rows */
+  .league-card {
+    background: linear-gradient(180deg, #0E1612 0%, #0A100D 100%);
+    border: 1px solid #1C2A22;
+    border-radius: 14px;
+    transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+    overflow: hidden;
+  }
+  .league-card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--league-color, #22E57A) 45%, #1C2A22);
+    box-shadow: 0 16px 34px -18px rgba(0, 0, 0, 0.8);
+  }
+  .league-board-row {
+    display: grid;
+    grid-template-columns: 5px minmax(195px, 1.1fr) 138px minmax(220px, 1.25fr) max-content minmax(120px, 0.65fr) 92px;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 16px 15px 0;
+  }
+  .league-board-row.hidden {
+    display: none;
+  }
+  .accent-bar {
+    width: 5px;
+    height: 100%;
+    min-height: 60px;
+    border-radius: 0 4px 4px 0;
+    align-self: stretch;
+  }
+  .league-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding-left: 4px;
+  }
+  .card-crest {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    border: 1px solid;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+  .league-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #FFFFFF;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .league-country {
+    font-size: 12px;
+    color: #7D9487;
+    margin-top: 2px;
+  }
+  .league-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  .meta-chip {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #B4C5BB;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    white-space: nowrap;
+  }
+  .meta-chip-confirmed {
+    background: rgba(34, 229, 122, 0.1);
+    color: #4CEB94;
+    border-color: rgba(34, 229, 122, 0.28);
+  }
+  .meta-chip-projected {
+    background: rgba(245, 176, 39, 0.1);
+    color: #F7C152;
+    border-color: rgba(245, 176, 39, 0.28);
+  }
+
+  .league-status-wrap {
+    justify-self: start;
+  }
+  .league-deadline { min-width: 0; }
+  .cell-kicker {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #6B8275;
+    margin-bottom: 3px;
+  }
+  .cell-date {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: #DCE7E0;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+  .dual-clock {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .clock-big {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: #F1F7F4;
+    line-height: 1.3;
+    word-break: break-word;
+  }
+  .clock-small {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: #7D9688;
+    line-height: 1.3;
+    word-break: break-word;
+  }
+  .header-dual-clock {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #1F2E26;
+    background: rgba(13, 20, 16, 0.88);
+    border-radius: 12px;
+    padding: 5px 12px;
+    line-height: 1.2;
+  }
+  .header-clock-big {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #F1F7F4;
+    white-space: nowrap;
+  }
+  .header-clock-small {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    color: #7D9688;
+    white-space: nowrap;
+  }
+  .cal-step-sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    color: #6B8275;
+    line-height: 1.3;
+  }
+  .modal-dual-box {
+    margin-bottom: 14px;
+    padding: 11px 13px;
+    border-radius: 10px;
+    background: #0A110D;
+    border: 1px solid #1F2E26;
+  }
+  .cell-next {
+    font-size: 11px;
+    color: #6F887A;
+    margin-top: 3px;
+  }
+
+  .league-countdown {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    justify-self: end;
+    max-width: 100%;
+  }
+  .card-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .card-digits {
+    display: flex;
+    gap: 2px;
+  }
+  .card-unit-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: #647A6E;
+    letter-spacing: 0.08em;
+  }
+  .card-sep {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    color: #465B4F;
+    padding-top: 5px;
+    line-height: 1;
+  }
+
+  .league-progress { min-width: 0; }
+  .progress-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #778F81;
+    margin-bottom: 6px;
+  }
+  .progress-track {
+    height: 6px;
+    border-radius: 999px;
+    background: #17231C;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width .6s ease;
+  }
+  .league-action { justify-self: end; }
+
+  /* Responsive Breakpoints for League Rows (1920 / 1440 / 1024 / 768 / 390 / 320) */
+  @media (max-width: 1279px) {
     .league-board-row {
-      grid-template-columns: 6px minmax(170px, 1fr) max-content minmax(230px, 1.2fr) max-content;
+      grid-template-columns: 5px minmax(200px, 1.1fr) auto minmax(200px, 1fr) 92px;
+      padding: 14px 16px 14px 0;
+    }
+    .league-countdown {
+      grid-column: 2 / 4;
+      justify-self: start;
     }
     .league-progress {
-      grid-column: 2 / 5;
+      grid-column: 4 / 5;
       width: 100%;
     }
     .league-action {
       grid-column: 5;
+      grid-row: 1 / 3;
+      align-self: center;
     }
   }
 
-  @media (max-width: 760px) {
+  @media (max-width: 900px) {
     .league-board-row {
-      grid-template-columns: 5px 1fr;
-      align-items: start;
-      gap: 12px;
-      padding: 14px;
+      grid-template-columns: 5px 1fr auto;
+      gap: 12px 14px;
+      padding: 14px 14px 14px 0;
     }
-    .league-board-row .accent-bar {
-      width: 5px;
-      height: auto;
-      grid-row: 1 / 7;
+    .accent-bar { grid-row: 1 / 5; }
+    .league-identity { grid-column: 2; padding-left: 2px; }
+    .league-status-wrap { grid-column: 3; justify-self: end; align-self: start; }
+    .league-deadline { grid-column: 2 / 4; padding-left: 2px; }
+    .league-countdown { grid-column: 2 / 4; justify-self: start; padding-left: 2px; }
+    .league-progress { grid-column: 2 / 3; padding-left: 2px; }
+    .league-action { grid-column: 3; grid-row: 4; justify-self: end; align-self: end; }
+  }
+
+  @media (max-width: 560px) {
+    .league-board-row {
+      grid-template-columns: 4px minmax(0, 1fr);
+      gap: 11px 12px;
+      padding: 12px 12px 12px 0;
     }
+    .accent-bar { width: 4px; grid-row: 1 / 7; }
     .league-identity,
-    .league-status,
+    .league-status-wrap,
     .league-deadline,
     .league-countdown,
     .league-progress,
     .league-action {
       grid-column: 2;
+      grid-row: auto;
       justify-self: stretch;
+      padding-left: 2px;
     }
-    .league-status,
-    .league-countdown {
-      justify-self: start;
-    }
-    .league-action {
-      width: 100%;
-    }
+    .league-status-wrap { justify-self: start; }
+    .league-countdown { justify-self: start; }
+    .league-action { width: 100%; text-align: center; }
+    .card-sep { font-size: 12px; padding-top: 4px; }
   }
 
-  /* status badges */
-  .badge-open {
-    background: rgba(51,209,122,0.12);
-    color: #33D17A;
-    border: 1px solid rgba(51,209,122,0.35);
+  /* Badges */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 5px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
   }
-  .badge-soon {
-    background: rgba(245,166,35,0.14);
-    color: #F5A623;
-    border: 1px solid rgba(245,166,35,0.4);
-  }
-  .badge-closed {
-    background: rgba(255,59,78,0.14);
-    color: #FF3B4E;
-    border: 1px solid rgba(255,59,78,0.4);
-  }
+  .badge-sm { font-size: 9px; padding: 3px 8px; }
+  .badge-dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; flex-shrink: 0; }
+  .badge-open { background: rgba(34, 229, 122, 0.14); color: #22E57A; border: 1px solid rgba(34, 229, 122, 0.4); }
+  .badge-soon { background: rgba(245, 176, 39, 0.14); color: #F5B027; border: 1px solid rgba(245, 176, 39, 0.42); }
+  .badge-upcoming { background: rgba(56, 189, 248, 0.13); color: #38BDF8; border: 1px solid rgba(56, 189, 248, 0.36); }
+  .badge-urgent { background: rgba(255, 77, 94, 0.16); color: #FF4D5E; border: 1px solid rgba(255, 77, 94, 0.48); }
 
-  .badge-dot { width: 6px; height: 6px; border-radius: 999px; display: inline-block; }
-
-  /* progress bar */
-  .progress-track {
-    background: #1B2030;
+  /* Calendar Timeline Cards */
+  .cal-card {
+    background: linear-gradient(180deg, #0E1612 0%, #090F0C 100%);
+    border: 1px solid #1C2A22;
+    border-radius: 14px;
+    padding: 16px;
+    min-width: 0;
   }
-  .progress-fill {
-    transition: width .6s ease;
+  .cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
   }
+  .cal-mono {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .cal-league { font-size: 14px; font-weight: 700; color: #FFFFFF; line-height: 1.2; }
+  .cal-country { font-size: 11px; color: #748C7E; }
+  .cal-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  @media (max-width: 639px) {
+    .cal-steps { grid-template-columns: 1fr; }
+  }
+  .cal-step {
+    border-radius: 10px;
+    padding: 10px 12px;
+    border: 1px solid #1C2A22;
+    background: rgba(255, 255, 255, 0.02);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .cal-step.is-past { opacity: 0.62; }
+  .cal-step.is-live {
+    background: rgba(34, 229, 122, 0.09);
+    border-color: rgba(34, 229, 122, 0.42);
+  }
+  .cal-step.is-focus {
+    background: rgba(245, 176, 39, 0.08);
+    border-color: rgba(245, 176, 39, 0.36);
+  }
+  .cal-step-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #7D9487;
+  }
+  .cal-step.is-live .cal-step-tag { color: var(--pitch); }
+  .cal-step.is-focus .cal-step-tag { color: var(--amber); }
+  .cal-step-title { font-size: 13px; font-weight: 700; color: #FFFFFF; }
+  .cal-step-dates { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #8CA195; line-height: 1.35; }
 
-  /* mini flap for cards */
-  .mini-flap { font-family: 'Bebas Neue', sans-serif; }
-
-  /* ---------- Buttons ---------- */
+  /* Buttons */
   .btn-primary {
-    background: #33D17A;
-    color: #06170C;
+    background: var(--pitch);
+    color: #05160C;
+    font-weight: 700;
+    border-radius: 10px;
+    padding: 11px 22px;
+    font-size: 13px;
     transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
   }
-  .btn-primary:hover { background: #3EE68B; transform: translateY(-2px); box-shadow: 0 10px 24px -8px rgba(51,209,122,0.55); }
-  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:hover {
+    background: #3CF08B;
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -10px rgba(34, 229, 122, 0.65);
+  }
 
   .btn-ghost {
-    border: 1px solid #232838;
-    color: #C9CEDA;
-    transition: all .2s ease;
+    border: 1px solid #24362C;
+    background: rgba(255, 255, 255, 0.02);
+    color: #C7D6CD;
+    font-weight: 600;
+    border-radius: 10px;
+    padding: 9px 15px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .18s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
   }
-  .btn-ghost:hover { border-color: #33D17A; color: #33D17A; background: rgba(51,209,122,0.06); }
+  .btn-ghost:hover {
+    border-color: var(--pitch);
+    color: var(--pitch);
+    background: rgba(34, 229, 122, 0.08);
+  }
 
-  /* ---------- Modal ---------- */
+  /* Modal */
   .modal-backdrop {
-    background: rgba(4,5,8,0.78);
-    backdrop-filter: blur(4px);
+    background: rgba(3, 6, 4, 0.82);
+    backdrop-filter: blur(5px);
   }
   .modal-panel {
-    background: linear-gradient(180deg, #14171F 0%, #0E1119 100%);
-    border: 1px solid #232838;
+    background: linear-gradient(180deg, #101914 0%, #090F0C 100%);
+    border: 1px solid #24362C;
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+    padding-right: 32px;
+  }
+  .modal-countdown-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: #7D9487;
+    margin-bottom: 8px;
+  }
+  .modal-timer-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 390px) {
+    .modal-timer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .modal-stat {
+    background: #0A110D;
+    border: 1px solid #1E2D24;
+    border-radius: 10px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+  .modal-stat span {
+    display: block;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    line-height: 1;
+    color: #FFFFFF;
+  }
+  .modal-stat small {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #718A7C;
+  }
+  .modal-dl {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    font-size: 13px;
+  }
+  .modal-dl > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #1B2921;
+  }
+  .modal-dl > div:last-child { border-bottom: none; }
+  .modal-dl dt { color: #7C9486; flex-shrink: 0; }
+  .modal-dl dd { color: #E8F1EC; text-align: right; font-weight: 500; word-break: break-word; }
+  .modal-note {
+    margin-top: 14px;
+    padding: 11px 13px;
+    border-radius: 10px;
+    background: rgba(34, 229, 122, 0.06);
+    border: 1px solid rgba(34, 229, 122, 0.18);
+    font-size: 12px;
+    line-height: 1.55;
+    color: #A8BDB1;
   }
 
-  /* ---------- hamburger ---------- */
-  .bar { transition: transform .3s ease, opacity .3s ease; transform-origin: center; }
+  /* Hamburger */
+  .bar { transition: transform .25s ease, opacity .25s ease; transform-origin: center; }
   .hamburger.open .bar1 { transform: translateY(7px) rotate(45deg); }
   .hamburger.open .bar2 { opacity: 0; }
   .hamburger.open .bar3 { transform: translateY(-7px) rotate(-45deg); }
 
-  /* ---------- stat card ---------- */
-  .stat-card {
-    background: linear-gradient(180deg, #12151F 0%, #0E1119 100%);
-    border: 1px solid #1D2230;
-  }
-
-  /* utility */
-  .no-scrollbar::-webkit-scrollbar { display: none; }
-  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
   .step-num {
     font-family: 'Bebas Neue', sans-serif;
-    -webkit-text-stroke: 1.5px #33D17A;
+    -webkit-text-stroke: 1.5px var(--pitch);
     color: transparent;
   }
 
@@ -324,29 +917,34 @@
 </style>
 </head>
 
-<body class="bg-board-bg text-slate-200 font-body antialiased min-h-screen">
+<body class="antialiased min-h-screen">
 
 <!-- ============ HEADER ============ -->
 <header class="fixed top-0 inset-x-0 z-50 nav-blur border-b border-board-line">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="flex items-center justify-between h-16">
-      <a href="#top" class="flex items-center gap-2.5 group">
-        <span class="w-9 h-9 rounded-md bg-pitch/15 border border-pitch/40 flex items-center justify-center text-pitch font-display text-xl tracking-wide group-hover:bg-pitch/25 transition-colors">TW</span>
+  <div class="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-16 gap-3">
+      <a href="#top" class="flex items-center gap-2.5 group shrink-0">
+        <span class="w-9 h-9 rounded-lg bg-pitch/15 border border-pitch/45 flex items-center justify-center text-pitch font-display text-xl tracking-wide group-hover:bg-pitch/25 transition-colors">
+          TW
+        </span>
         <span class="font-display text-2xl tracking-wide text-white leading-none">Transfer<span class="text-pitch">Window</span></span>
       </a>
 
-      <nav class="hidden md:flex items-center gap-8">
-        <a href="#leagues" class="nav-link font-medium text-sm text-slate-300 hover:text-white">Leagues</a>
+      <nav class="hidden md:flex items-center gap-7">
+        <a href="#leagues" class="nav-link font-medium text-sm text-slate-300 hover:text-white">Boards</a>
+        <a href="#calendar" class="nav-link font-medium text-sm text-slate-300 hover:text-white">Window Calendar</a>
         <a href="#how-it-works" class="nav-link font-medium text-sm text-slate-300 hover:text-white">How It Works</a>
-        <a href="#about" class="nav-link font-medium text-sm text-slate-300 hover:text-white">About</a>
       </nav>
 
-      <div class="hidden md:flex items-center gap-3 font-mono text-xs text-slate-400 border border-board-line rounded-full px-3 py-1.5">
-        <span class="w-1.5 h-1.5 rounded-full bg-pitch animate-pulse"></span>
-        <span id="live-clock">--:--:--</span>
+      <div class="hidden lg:flex header-dual-clock shrink-0">
+        <span class="w-1.5 h-1.5 rounded-full bg-pitch animate-pulse shrink-0"></span>
+        <div class="flex flex-col">
+          <span id="live-clock-bdt" class="header-clock-big">Loading BDT…</span>
+          <span id="live-clock-league" class="header-clock-small">Loading league time…</span>
+        </div>
       </div>
 
-      <button id="hamburger-btn" class="hamburger md:hidden w-9 h-9 flex flex-col items-center justify-center gap-[5px]" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-menu">
+      <button id="hamburger-btn" class="hamburger md:hidden w-10 h-10 flex flex-col items-center justify-center gap-[5px] shrink-0" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-menu">
         <span class="bar bar1 block w-6 h-[2px] bg-slate-200"></span>
         <span class="bar bar2 block w-6 h-[2px] bg-slate-200"></span>
         <span class="bar bar3 block w-6 h-[2px] bg-slate-200"></span>
@@ -354,15 +952,30 @@
     </div>
   </div>
 
-  <!-- Mobile menu -->
-  <div id="mobile-menu" class="md:hidden hidden border-t border-board-line bg-board-bg/98">
+  <!-- Live Broadcast Ticker -->
+  <div class="ticker-strip">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-urgent shrink-0">Live</span>
+        <span id="ticker-text" class="font-mono text-[10.5px] sm:text-[11px] text-slate-300 truncate">Syncing global football transfer windows…</span>
+      </div>
+      <span class="hidden sm:inline font-mono text-[10px] uppercase tracking-wider text-slate-400 shrink-0">8 Leagues · Auto-Shifting</span>
+    </div>
+  </div>
+
+  <!-- Mobile Menu -->
+  <div id="mobile-menu" class="md:hidden hidden border-t border-board-line bg-[#060A08]/98">
     <nav class="px-4 py-4 flex flex-col gap-1">
-      <a href="#leagues" class="px-3 py-2.5 rounded-lg text-slate-200 hover:bg-white/5 font-medium">Leagues</a>
+      <a href="#leagues" class="px-3 py-2.5 rounded-lg text-slate-200 hover:bg-white/5 font-medium">League Boards</a>
+      <a href="#calendar" class="px-3 py-2.5 rounded-lg text-slate-200 hover:bg-white/5 font-medium">Window Calendar</a>
       <a href="#how-it-works" class="px-3 py-2.5 rounded-lg text-slate-200 hover:bg-white/5 font-medium">How It Works</a>
-      <a href="#about" class="px-3 py-2.5 rounded-lg text-slate-200 hover:bg-white/5 font-medium">About</a>
-      <div class="flex items-center gap-2 px-3 py-2.5 font-mono text-xs text-slate-400">
-        <span class="w-1.5 h-1.5 rounded-full bg-pitch animate-pulse"></span>
-        <span id="live-clock-mobile">--:--:--</span>
+      <div class="flex items-start gap-2 px-3 py-2.5 border-t border-board-line mt-2 pt-3">
+        <span class="w-1.5 h-1.5 rounded-full bg-pitch animate-pulse shrink-0 mt-1.5"></span>
+        <div class="flex flex-col min-w-0">
+          <span id="live-clock-mobile-bdt" class="clock-big text-[12px]">--:--:-- BDT</span>
+          <span id="live-clock-mobile-league" class="clock-small truncate">--:--:--</span>
+        </div>
       </div>
     </nav>
   </div>
@@ -371,173 +984,225 @@
 <main id="top">
 
   <!-- ============ HERO ============ -->
-  <section class="relative pt-32 pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
-    <div class="max-w-5xl mx-auto text-center">
-      <div class="inline-flex items-center gap-2 border border-board-line rounded-full px-4 py-1.5 mb-6 font-mono text-[11px] tracking-wider text-slate-400 uppercase">
-        <span class="w-1.5 h-1.5 rounded-full bg-urgent"></span>
-        Deadline day tracker · Summer 2026
+  <section class="relative pt-32 sm:pt-36 pb-12 sm:pb-16 px-3 sm:px-6 lg:px-8 overflow-hidden">
+    <!-- Subtle football pitch vector geometry -->
+    <div class="pitch-lines" aria-hidden="true">
+      <svg viewBox="0 0 1200 560" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="40" y="30" width="1120" height="500" rx="12" stroke="#22E57A" stroke-width="2" />
+        <line x1="600" y1="30" x2="600" y2="530" stroke="#22E57A" stroke-width="2" />
+        <circle cx="600" cy="280" r="92" stroke="#22E57A" stroke-width="2" />
+        <circle cx="600" cy="280" r="5" fill="#22E57A" />
+        <rect x="40" y="135" width="165" height="290" stroke="#22E57A" stroke-width="2" />
+        <rect x="995" y="135" width="165" height="290" stroke="#22E57A" stroke-width="2" />
+      </svg>
+    </div>
+
+    <div class="relative max-w-5xl mx-auto text-center">
+      <!-- Dynamic status pill -->
+      <div id="hero-badge" class="inline-flex items-center gap-2 border border-board-line bg-board-panel/90 rounded-full px-3.5 py-1.5 mb-5 font-mono text-[10px] sm:text-[11px] tracking-[0.12em] text-slate-200 uppercase max-w-full">
+        <span class="badge-dot" style="background:#22E57A"></span>
+        Loading Window Status…
       </div>
 
-      <h1 class="font-display text-4xl sm:text-6xl md:text-7xl tracking-wide text-white leading-[0.95]">
-        Transfer<span class="hidden sm:inline"> </span><br class="sm:hidden">Window
+      <h1 class="font-display text-[clamp(44px,11vw,92px)] tracking-wide text-white leading-[0.92]">
+        Transfer <span class="text-pitch">Window</span>
       </h1>
-      <p class="mt-5 text-base sm:text-lg text-slate-400 max-w-2xl mx-auto">
-        Know When the Window Opens & Closes
+      <p class="mt-3 text-sm sm:text-base text-slate-300/85 max-w-xl mx-auto px-1">
+        Live football transfer clock for Europe's Top 5 plus Saudi, USA & Brazil leagues. Auto-shifts between open, upcoming, and next windows.
       </p>
 
-      <!-- next deadline label -->
-      <p class="mt-10 font-mono text-xs tracking-[0.2em] uppercase text-slate-500" id="hero-next-label">
-        Next gate closing — Loading…
-      </p>
+      <!-- Main Stadium Scoreboard Frame -->
+      <div class="scoreboard-frame mt-8 sm:mt-10 mx-auto max-w-4xl">
+        <span class="scoreboard-corner corner-tl" aria-hidden="true"></span>
+        <span class="scoreboard-corner corner-tr" aria-hidden="true"></span>
+        <span class="scoreboard-corner corner-bl" aria-hidden="true"></span>
+        <span class="scoreboard-corner corner-br" aria-hidden="true"></span>
 
-      <!-- Split-flap board -->
-      <div id="hero-board" class="mt-4 flex items-start justify-center gap-2.5 sm:gap-4">
-        <!-- filled by JS -->
-      </div>
-
-      <div id="hero-league-selector" class="mt-7 flex flex-wrap items-center justify-center gap-2 px-1 pb-1" aria-label="Choose league for the main countdown">
-        <!-- filled by JS -->
-      </div>
-
-      <p class="mt-6 text-sm text-slate-500" id="hero-sub-status">Calculating live countdown…</p>
-
-      <div class="mt-10 flex flex-wrap items-center justify-center gap-3">
-        <a href="#leagues" class="btn-primary font-semibold text-sm px-6 py-3 rounded-lg">View all 5 leagues</a>
-        <a href="#how-it-works" class="btn-ghost font-semibold text-sm px-6 py-3 rounded-lg">How it works</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ STATS ============ -->
-  <section class="px-4 sm:px-6 lg:px-8 pb-16">
-    <div class="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-      <div class="stat-card rounded-xl px-4 py-6 text-center">
-        <p class="font-display text-3xl sm:text-4xl text-white">5</p>
-        <p class="mt-1 text-[11px] sm:text-xs font-mono uppercase tracking-wider text-slate-500">Major Leagues</p>
-      </div>
-      <div class="stat-card rounded-xl px-4 py-6 text-center">
-        <p class="font-display text-3xl sm:text-4xl text-white">5</p>
-        <p class="mt-1 text-[11px] sm:text-xs font-mono uppercase tracking-wider text-slate-500">Transfer Windows</p>
-      </div>
-      <div class="stat-card rounded-xl px-4 py-6 text-center">
-        <p class="font-display text-3xl sm:text-4xl text-pitch">Live</p>
-        <p class="mt-1 text-[11px] sm:text-xs font-mono uppercase tracking-wider text-slate-500">Countdown</p>
-      </div>
-      <div class="stat-card rounded-xl px-4 py-6 text-center">
-        <p class="font-display text-3xl sm:text-4xl text-white">24/7</p>
-        <p class="mt-1 text-[11px] sm:text-xs font-mono uppercase tracking-wider text-slate-500">Updates</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ LEAGUES ============ -->
-  <section id="leagues" class="px-4 sm:px-6 lg:px-8 py-16 sm:py-20 border-t border-board-line">
-    <div class="max-w-7xl mx-auto">
-      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
-        <div>
-          <p class="font-mono text-xs tracking-[0.2em] uppercase text-pitch mb-2">Top 5 European Leagues</p>
-          <h2 class="font-display text-4xl sm:text-5xl text-white tracking-wide">THE BOARDS</h2>
+        <p id="hero-next-label" class="font-mono text-[10px] sm:text-xs tracking-[0.18em] uppercase text-pitch mb-1.5">
+          Loading next transfer event…
+        </p>
+        <div class="mb-5 sm:mb-6">
+          <p id="hero-target-date" class="font-mono text-sm sm:text-base font-semibold text-white break-words">
+            --
+          </p>
+          <p id="hero-target-date-league" class="font-mono text-[10.5px] sm:text-[11px] text-slate-400 mt-1 break-words">
+            --
+          </p>
         </div>
 
-        <div class="flex items-center gap-2 self-start md:self-end border border-board-line rounded-full px-3 py-2 font-mono text-xs uppercase tracking-wider text-slate-400">
-          <span class="w-1.5 h-1.5 rounded-full bg-pitch"></span>
-          Bangladesh time (BDT)
+        <!-- Split-flap countdown digits -->
+        <div id="hero-board" class="hero-board" aria-live="off">
+          <!-- filled by JS -->
+        </div>
+
+        <p id="hero-sub-status" class="mt-5 text-xs sm:text-sm text-slate-400">
+          Calculating live countdown…
+        </p>
+
+        <!-- League selector pills -->
+        <div id="hero-league-selector" class="mt-6 flex flex-wrap items-center justify-center gap-2" aria-label="Choose league for the main scoreboard">
+          <!-- filled by JS -->
+        </div>
+      </div>
+
+      <!-- Hero actions -->
+      <div class="mt-7 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 max-w-md sm:max-w-none mx-auto">
+        <a href="#leagues" class="btn-primary">View All 8 Boards</a>
+        <button type="button" id="hero-details-btn" class="btn-ghost">Window Details</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LIVE SUMMARY STATS ============ -->
+  <section class="px-3 sm:px-6 lg:px-8 pb-12 sm:pb-16">
+    <div class="max-w-6xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="stat-card">
+        <p id="stat-open" class="font-display text-3xl sm:text-4xl text-pitch leading-none">0</p>
+        <p class="mt-1.5 text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-slate-400">Open Now</p>
+      </div>
+      <div class="stat-card">
+        <p id="stat-opening" class="font-display text-3xl sm:text-4xl text-amber-board leading-none">0</p>
+        <p class="mt-1.5 text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-slate-400">Opening Soon</p>
+      </div>
+      <div class="stat-card">
+        <p id="stat-cycle" class="font-display text-3xl sm:text-4xl text-white leading-none">--</p>
+        <p class="mt-1.5 text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-slate-400">Current Cycle</p>
+      </div>
+      <div class="stat-card">
+        <p id="stat-next" class="font-display text-2xl sm:text-3xl text-white leading-none mt-1 truncate">--</p>
+        <p class="mt-1.5 text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-slate-400">Next Shift</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LEAGUE BOARDS ============ -->
+  <section id="leagues" class="px-3 sm:px-6 lg:px-8 py-12 sm:py-16 border-t border-board-line">
+    <div class="max-w-[1440px] mx-auto">
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5 mb-7">
+        <div>
+          <p class="font-mono text-[11px] tracking-[0.2em] uppercase text-pitch mb-1.5">Europe Top 5 · Saudi · USA · Brazil</p>
+          <h2 class="font-display text-4xl sm:text-5xl text-white tracking-wide leading-none">Matchday Transfer Boards</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-2">
+            <span class="text-white font-semibold">Big clock: Bangladesh Time (BDT)</span>
+            <span class="mx-1.5 text-slate-600">·</span>
+            <span class="text-slate-400">Small clock: League country time</span>
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 max-w-full">
+          <!-- Status filter tabs -->
+          <div class="seg-group" role="group" aria-label="Filter leagues by status">
+            <button type="button" class="seg-btn is-active" data-filter="all" aria-pressed="true">All <span class="seg-count" data-filter-count="all">8</span></button>
+            <button type="button" class="seg-btn" data-filter="open" aria-pressed="false">Open <span class="seg-count" data-filter-count="open">0</span></button>
+            <button type="button" class="seg-btn" data-filter="opening" aria-pressed="false">Upcoming <span class="seg-count" data-filter-count="opening">0</span></button>
+            <button type="button" class="seg-btn" data-filter="closing" aria-pressed="false">Closing <span class="seg-count" data-filter-count="closing">0</span></button>
+          </div>
         </div>
       </div>
 
       <div id="league-grid" class="flex flex-col gap-3">
         <!-- filled by JS -->
       </div>
-    </div>
-  </section>
 
-  <!-- ============ HOW IT WORKS ============ -->
-  <section id="how-it-works" class="px-4 sm:px-6 lg:px-8 py-16 sm:py-20 border-t border-board-line">
-    <div class="max-w-5xl mx-auto">
-      <p class="font-mono text-xs tracking-[0.2em] uppercase text-pitch mb-2 text-center">Simple as that</p>
-      <h2 class="font-display text-4xl sm:text-5xl text-white tracking-wide text-center mb-12">HOW IT WORKS</h2>
-
-      <div class="grid sm:grid-cols-3 gap-8">
-        <div class="text-center px-4">
-          <span class="step-num font-display text-6xl">01</span>
-          <h3 class="mt-3 font-semibold text-white text-lg">Select a league</h3>
-          <p class="mt-2 text-sm text-slate-400 leading-relaxed">Pick from the Premier League, La Liga, Serie A, Bundesliga or Ligue 1.</p>
-        </div>
-        <div class="text-center px-4">
-          <span class="step-num font-display text-6xl">02</span>
-          <h3 class="mt-3 font-semibold text-white text-lg">Check the deadline</h3>
-          <p class="mt-2 text-sm text-slate-400 leading-relaxed">See the exact closing date and time, in local league time or your own.</p>
-        </div>
-        <div class="text-center px-4">
-          <span class="step-num font-display text-6xl">03</span>
-          <h3 class="mt-3 font-semibold text-white text-lg">Follow the live countdown</h3>
-          <p class="mt-2 text-sm text-slate-400 leading-relaxed">Watch the board tick down to the second until the window shuts.</p>
-        </div>
+      <div id="league-empty" class="hidden mt-4 rounded-xl border border-board-line bg-board-panel/60 px-6 py-10 text-center">
+        <p class="font-display text-2xl text-white tracking-wide">No leagues in this state right now</p>
+        <p class="text-sm text-slate-400 mt-1">Switch back to <strong>All</strong> to view all eight transfer boards.</p>
       </div>
     </div>
   </section>
 
-  <!-- ============ ABOUT ============ -->
-  <section id="about" class="px-4 sm:px-6 lg:px-8 py-16 sm:py-20 border-t border-board-line">
-    <div class="max-w-3xl mx-auto text-center">
-      <p class="font-mono text-xs tracking-[0.2em] uppercase text-pitch mb-2">About</p>
-      <h2 class="font-display text-4xl sm:text-5xl text-white tracking-wide mb-5">EVERY WINDOW. ONE BOARD.</h2>
-      <p class="text-slate-400 leading-relaxed">
-        TransferWindow tracks the closing moment of every major European transfer window in one place,
-        so you never miss the final second of deadline day. Times are calculated live from your device's clock,
-        so the board keeps ticking accurately no matter where you are or when you refresh the page.
-      </p>
+  <!-- ============ WINDOW CALENDAR (PREV / CURRENT / NEXT) ============ -->
+  <section id="calendar" class="px-3 sm:px-6 lg:px-8 py-12 sm:py-16 border-t border-board-line">
+    <div class="max-w-[1440px] mx-auto">
+      <div class="mb-8">
+        <p class="font-mono text-[11px] tracking-[0.2em] uppercase text-pitch mb-1.5">Season Roadmap</p>
+        <h2 class="font-display text-4xl sm:text-5xl text-white tracking-wide leading-none">Upcoming & Next Windows</h2>
+        <p class="text-xs sm:text-sm text-slate-400 mt-2 max-w-2xl">
+          Every league automatically tracks its previous closed window, the current or next incoming window, and the following window after that.
+        </p>
+      </div>
+
+      <div id="window-calendar" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <!-- filled by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <section id="how-it-works" class="px-3 sm:px-6 lg:px-8 py-12 sm:py-16 border-t border-board-line">
+    <div class="max-w-5xl mx-auto">
+      <p class="font-mono text-[11px] tracking-[0.2em] uppercase text-pitch mb-1.5 text-center">Always Up To Date</p>
+      <h2 class="font-display text-4xl sm:text-5xl text-white tracking-wide text-center mb-10">How Auto-Shift Works</h2>
+
+      <div class="grid sm:grid-cols-3 gap-6 sm:gap-8">
+        <div class="stat-card text-left p-5">
+          <span class="step-num font-display text-5xl leading-none">01</span>
+          <h3 class="mt-2 font-semibold text-white text-base">Before a Window Opens</h3>
+          <p class="mt-1.5 text-xs sm:text-sm text-slate-400 leading-relaxed">Boards count down directly to opening day across Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Saudi Pro League, MLS, and Brasileirão Série A.</p>
+        </div>
+        <div class="stat-card text-left p-5">
+          <span class="step-num font-display text-5xl leading-none">02</span>
+          <h3 class="mt-2 font-semibold text-white text-base">While a Window Is Live</h3>
+          <p class="mt-1.5 text-xs sm:text-sm text-slate-400 leading-relaxed">The moment opening hour hits, status flips to <strong>Open Now</strong> and tracks the live deadline countdown with progress bar.</p>
+        </div>
+        <div class="stat-card text-left p-5">
+          <span class="step-num font-display text-5xl leading-none">03</span>
+          <h3 class="mt-2 font-semibold text-white text-base">When Deadline Passes</h3>
+          <p class="mt-1.5 text-xs sm:text-sm text-slate-400 leading-relaxed">Every league automatically rolls forward to its next scheduled Winter or Summer window — no manual refresh needed.</p>
+        </div>
+      </div>
     </div>
   </section>
 
 </main>
 
 <!-- ============ FOOTER ============ -->
-<footer class="border-t border-board-line px-4 sm:px-6 lg:px-8 py-12">
-  <div class="max-w-6xl mx-auto">
-    <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-10">
-      <div class="sm:col-span-2 md:col-span-1">
+<footer class="border-t border-board-line px-3 sm:px-6 lg:px-8 py-10 sm:py-12">
+  <div class="max-w-[1440px] mx-auto">
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+      <div class="sm:col-span-2 lg:col-span-1">
         <div class="flex items-center gap-2.5 mb-3">
-          <span class="w-8 h-8 rounded-md bg-pitch/15 border border-pitch/40 flex items-center justify-center text-pitch font-display text-lg">TW</span>
+          <span class="w-8 h-8 rounded-lg bg-pitch/15 border border-pitch/40 flex items-center justify-center text-pitch font-display text-lg">TW</span>
           <span class="font-display text-xl tracking-wide text-white">Transfer<span class="text-pitch">Window</span></span>
         </div>
-        <p class="text-sm text-slate-500 leading-relaxed">Live countdowns to Europe's top 5 football transfer deadlines, updated every second.</p>
+        <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">Dynamic football transfer tracker for Europe's top 5 leagues plus Saudi Pro League, MLS, and Brasileirão Série A.</p>
       </div>
 
       <div>
-        <h4 class="font-mono text-xs uppercase tracking-wider text-slate-500 mb-3">Leagues</h4>
-        <ul class="space-y-2 text-sm text-slate-400" id="footer-league-links">
+        <h4 class="font-mono text-[10px] uppercase tracking-wider text-slate-500 mb-3">Tracked Leagues</h4>
+        <ul class="space-y-2 text-xs sm:text-sm text-slate-400" id="footer-league-links">
           <!-- filled by JS -->
         </ul>
       </div>
 
       <div>
-        <h4 class="font-mono text-xs uppercase tracking-wider text-slate-500 mb-3">Site</h4>
-        <ul class="space-y-2 text-sm text-slate-400">
-          <li><a href="#leagues" class="hover:text-pitch transition-colors">Leagues</a></li>
-          <li><a href="#how-it-works" class="hover:text-pitch transition-colors">How It Works</a></li>
-          <li><a href="#about" class="hover:text-pitch transition-colors">About</a></li>
+        <h4 class="font-mono text-[10px] uppercase tracking-wider text-slate-500 mb-3">Navigation</h4>
+        <ul class="space-y-2 text-xs sm:text-sm text-slate-400">
+          <li><a href="#top" class="hover:text-pitch transition-colors">Main Scoreboard</a></li>
+          <li><a href="#leagues" class="hover:text-pitch transition-colors">League Boards</a></li>
+          <li><a href="#calendar" class="hover:text-pitch transition-colors">Window Calendar</a></li>
+          <li><a href="#how-it-works" class="hover:text-pitch transition-colors">How Auto-Shift Works</a></li>
         </ul>
       </div>
 
-      <div class="sm:col-span-2 md:col-span-1">
-        <h4 class="font-mono text-xs uppercase tracking-wider text-slate-500 mb-3">Disclaimer</h4>
-        <p class="text-sm text-slate-500 leading-relaxed">Deadline dates and times are provided for reference only. Always verify with official league or club sources before relying on this information.</p>
+      <div class="sm:col-span-2 lg:col-span-1">
+        <h4 class="font-mono text-[10px] uppercase tracking-wider text-slate-500 mb-3">Disclaimer</h4>
+        <p class="text-xs text-slate-500 leading-relaxed">Confirmed dates reflect official published schedules. Future windows labeled <strong>Projected</strong> follow historical patterns and should be verified with league announcements.</p>
       </div>
     </div>
 
-    <div class="mt-10 pt-6 border-t border-board-line flex flex-col sm:flex-row items-center justify-between gap-3">
-      <p class="text-xs text-slate-600">© <span id="footer-year"></span> TransferWindow. Not affiliated with any football league or federation.</p>
-      <p class="text-xs text-slate-600 font-mono">Built for deadline day.</p>
+    <div class="mt-8 pt-5 border-t border-board-line flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+      <p class="text-xs text-slate-500">© <span id="footer-year"></span> TransferWindow. Not affiliated with any football league or federation.</p>
+      <p class="text-[11px] text-slate-600 font-mono">Built for deadline day.</p>
     </div>
   </div>
 </footer>
 
 <!-- ============ MODAL ============ -->
-<div id="modal-backdrop" class="modal-backdrop fixed inset-0 z-[60] hidden items-center justify-center px-4" role="presentation">
-  <div id="modal-panel" class="modal-panel w-full max-w-lg rounded-2xl p-6 sm:p-8 relative outline-none" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
-    <button id="modal-close" class="absolute top-4 right-4 w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/5 transition-colors" aria-label="Close details">
-      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M1 1L17 17M17 1L1 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+<div id="modal-backdrop" class="modal-backdrop fixed inset-0 z-[60] hidden items-center justify-center p-3 sm:p-4" role="presentation">
+  <div id="modal-panel" class="modal-panel w-full max-w-lg rounded-2xl p-5 sm:p-7 relative outline-none" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
+    <button id="modal-close" type="button" class="absolute top-4 right-4 w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors" aria-label="Close details">
+      <svg width="16" height="16" viewBox="0 0 18 18" fill="none"><path d="M1 1L17 17M17 1L1 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
     <div id="modal-content"><!-- filled by JS --></div>
   </div>

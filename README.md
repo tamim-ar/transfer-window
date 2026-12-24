@@ -1,22 +1,20 @@
 # TransferWindow
 
-Live countdowns to the transfer deadlines for Europe's top five football leagues.
+Dynamic live countdown tracker for **8 major football leagues** — Premier League, La Liga, Serie A, Bundesliga, Ligue 1, **Saudi Pro League**, **MLS (USA)**, and **Brasileirão Série A (Brazil)**.
 
 **Live site:** [tamim-ar.github.io/transfer-window](https://tamim-ar.github.io/transfer-window/)
 
 ## Features
 
-- Tracks the Premier League, La Liga, Serie A, Bundesliga, and Ligue 1
-- Updates countdowns every second
-- Shows each deadline in Bangladesh Time (BDT, UTC+6)
-- Converts deadlines to the visitor's local timezone in the details view
-- Displays window status, progress, and deadline notes
-- Responsive layout for desktop and mobile screens
-- Uses vanilla HTML, CSS, and JavaScript with no build step
+- **Dynamic Auto-Shifting Engine:** Automatically transitions every league between **Opening Soon / Upcoming**, **Open Now**, **Closing Soon**, and **Deadline Day** — no manual page edits needed when a window opens or closes.
+- **Season Roadmap:** Displays each league's previous closed window, current or incoming window, and following window.
+- **Confirmed + Projected Schedule:** Uses explicit confirmed dates (Summer 2026 & Winter/Summer 2027 where announced) and projects future windows automatically with weekend rollover handling.
+- **Dual Clocks Everywhere:** Always displays the big primary clock in **Bangladesh Time (BDT)** and the small secondary clock in each league's local country time.
+- **Status Filters & Live Summary:** Filter boards by `All`, `Open`, `Upcoming`, or `Closing`, with live hero summary stats and a broadcast ticker strip.
+- **Football Stadium UI:** Pitch-inspired dark aesthetic with floodlight glows, subtle pitch geometry, corner-bracket LED scoreboard frame, and animated split-flap digits.
+- **Fully Responsive:** Tested across `1920`, `1440`, `1024`, `768`, `390`, and `320` viewport widths with zero horizontal overflow.
 
 ## Run Locally
-
-Because the project is static, it can be opened directly in a browser. A local server is recommended for development:
 
 ```bash
 git clone https://github.com/tamim-ar/transfer-window.git
@@ -26,26 +24,20 @@ python -m http.server 8000
 
 Then open [localhost:8000](http://localhost:8000).
 
-## Updating Deadlines
+## Updating Confirmed Window Dates
 
-League data is defined near the top of [`script.js`](script.js), in the `LEAGUES` array. Update the ISO 8601 `windowOpen` and `deadline` values, including their UTC offsets, when a new transfer window is announced.
-
-The countdowns, status badges, progress bars, Bangladesh-time displays, and details modal all recalculate from that data automatically.
+Confirmed transfer windows and annual recurrence rules are defined near the top of [`script.js`](script.js) inside the `LEAGUES` array. Add an entry to a league's `confirmedWindows` array (with ISO-8601 timestamps including explicit UTC offsets) to override any projected window.
 
 ## Tech Stack
 
-- HTML5
-- Vanilla JavaScript
+- HTML5 & responsive CSS
+- Vanilla JavaScript (zero build step)
 - Tailwind CSS via CDN
 - Google Fonts: Bebas Neue, IBM Plex Mono, and Inter
-- Native `Intl.DateTimeFormat` for timezone conversion
+- Native `Intl.DateTimeFormat` for timezone conversions
 
 ## Disclaimer
 
-Deadline dates and times are provided for reference only. Always verify them with official league or club sources before relying on them.
+Confirmed dates reflect official published schedules; future windows labeled **Projected** follow historical patterns. Always verify with official league or club announcements.
 
 TransferWindow is not affiliated with any football league or federation.
-
-## License
-
-No license has been specified for this repository.
